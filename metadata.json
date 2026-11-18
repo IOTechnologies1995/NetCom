@@ -1,0 +1,6 @@
+{
+  "name": "NetCom",
+  "description": "A futuristic Chromium-based Android browser with a cyan, white, grey, and black interface, built-in ad blocker, incognito mode, and quick search bar.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
