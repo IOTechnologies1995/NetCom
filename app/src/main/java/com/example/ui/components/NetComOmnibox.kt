@@ -73,6 +73,7 @@ import com.example.model.NETCOM_HOME_URL
 import com.example.model.SearchEngine
 import com.example.model.SecurityState
 import com.example.model.UrlUtils
+import com.example.ui.theme.LocalNetComThemeExtras
 import com.example.ui.theme.NetSecureGreen
 import com.example.ui.theme.NetWarnAmber
 
@@ -94,6 +95,8 @@ fun NetComOmniboxBar(
 ) {
     val focusRequester = remember { FocusRequester() }
     val clipboardManager = LocalClipboardManager.current
+    val extras = LocalNetComThemeExtras.current
+    val omniboxShape = RoundedCornerShape(extras.cardCornerRadius)
 
     LaunchedEffect(isFocused) {
         if (isFocused) {
@@ -119,9 +122,9 @@ fun NetComOmniboxBar(
             modifier = Modifier
                 .widthIn(max = 760.dp)
                 .fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = omniboxShape,
             color = MaterialTheme.colorScheme.surfaceVariant,
-            border = BorderStroke(1.dp, borderColor),
+            border = BorderStroke(extras.borderWidth, borderColor),
             tonalElevation = 4.dp,
         ) {
             Row(

@@ -2,7 +2,9 @@ package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,12 +19,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
@@ -30,7 +34,8 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
@@ -73,11 +78,14 @@ import com.example.data.local.CustomFilterEntity
 import com.example.data.local.HistoryEntity
 import com.example.data.preferences.BrowserSettings
 import com.example.model.BrowserTab
+import com.example.model.BrowserTheme
 import com.example.model.NETCOM_HOME_URL
 import com.example.model.SearchEngine
 import com.example.model.UrlUtils
 import com.example.ui.theme.NetAlertRed
 import com.example.ui.theme.NetSecureGreen
+import com.example.ui.theme.extrasForTheme
+import com.example.ui.theme.previewPaletteForTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -692,13 +700,23 @@ fun MenuAndSettingsSheet(
     onOpenFindInPage: () -> Unit,
     onToggleDesktopMode: () -> Unit,
     onSharePage: () -> Unit,
+    onOpenStartPage: () -> Unit,
     onSelectSearchEngine: (SearchEngine) -> Unit,
+    onSelectTheme: (BrowserTheme) -> Unit,
+    onSaveHomePage: (String) -> Boolean,
+    onUseCurrentPageAsHome: () -> Unit,
+    onResetHomePage: () -> Unit,
     onToggleDarkMode: (Boolean) -> Unit,
     onClearAllData: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val isWebPage = activeTab.url != NETCOM_HOME_URL
+    var homePageInput by remember(settings.homePageUrl) {
+        mutableStateOf(
+            if (settings.homePageUrl == NETCOM_HOME_URL) "" else settings.homePageUrl,
+        )
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -811,12 +829,172 @@ fun MenuAndSettingsSheet(
                         .testTag("menu_share"),
                 )
                 MenuActionTile(
-                    icon = Icons.Filled.Lock,
-                    label = "HTTPS Only",
-                    highlighted = settings.httpsUpgradeEnabled,
-                    onClick = onOpenShield,
-                    modifier = Modifier.weight(1f),
+                    icon = Icons.Filled.Home,
+                    label = stringResource(R.string.home_page_reset_default),
+                    highlighted = !isWebPage,
+                    onClick = onOpenStartPage,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("menu_start_page"),
                 )
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Palette,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    text = stringResource(R.string.theme_section_title).uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                BrowserTheme.entries.forEach { theme ->
+                    ThemePreviewCard(
+                        theme = theme,
+                        darkMode = settings.darkModeEnabled,
+                        selected = settings.theme == theme,
+                        onClick = { onSelectTheme(theme) },
+                    )
+                }
+            }
+
+            ShieldSwitchRow(
+                title = "Dark Mode",
+                subtitle = "Toggle dark & light palette for ${settings.theme.displayName}",
+                checked = settings.darkModeEnabled,
+                onCheckedChange = onToggleDarkMode,
+                tag = "settings_dark_mode_toggle",
+                leadingIcon = Icons.Filled.DarkMode,
+            )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Home,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    text = stringResource(R.string.home_page_section_title).uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    val currentHomeLabel = if (settings.homePageUrl == NETCOM_HOME_URL) {
+                        stringResource(R.string.home_page_default_label)
+                    } else {
+                        settings.homePageUrl
+                    }
+                    Text(
+                        text = "Current: $currentHomeLabel",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("home_page_current_label"),
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = homePageInput,
+                            onValueChange = { homePageInput = it },
+                            placeholder = { Text("https://example.com") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("home_page_url_input"),
+                        )
+                        Button(
+                            onClick = { onSaveHomePage(homePageInput) },
+                            modifier = Modifier.testTag("home_page_save_button"),
+                        ) {
+                            Text(stringResource(R.string.home_page_save))
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                onResetHomePage()
+                                homePageInput = ""
+                            },
+                            border = BorderStroke(
+                                1.dp,
+                                if (settings.homePageUrl == NETCOM_HOME_URL) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.outline
+                                },
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("home_page_reset_button"),
+                        ) {
+                            Text(stringResource(R.string.home_page_reset_default))
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                onUseCurrentPageAsHome()
+                                if (isWebPage) {
+                                    homePageInput = activeTab.url
+                                }
+                            },
+                            enabled = isWebPage,
+                            border = BorderStroke(
+                                1.dp,
+                                if (isWebPage) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                                },
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("home_page_use_current_button"),
+                        ) {
+                            Text(stringResource(R.string.home_page_use_current))
+                        }
+                    }
+                }
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
@@ -881,15 +1059,6 @@ fun MenuAndSettingsSheet(
                 }
             }
 
-            ShieldSwitchRow(
-                title = "Futuristic Dark HUD",
-                subtitle = "Obsidian black & cyan UI (off for white/cyan light mode)",
-                checked = settings.darkModeEnabled,
-                onCheckedChange = onToggleDarkMode,
-                tag = "settings_dark_mode_toggle",
-                leadingIcon = Icons.Filled.DarkMode,
-            )
-
             OutlinedButton(
                 onClick = onClearAllData,
                 border = BorderStroke(1.dp, NetAlertRed.copy(alpha = 0.7f)),
@@ -901,6 +1070,119 @@ fun MenuAndSettingsSheet(
                 Icon(Icons.Filled.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.clear_browsing_data))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemePreviewCard(
+    theme: BrowserTheme,
+    darkMode: Boolean,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = previewPaletteForTheme(theme, darkMode)
+    val previewExtras = extrasForTheme(theme, darkMode)
+    val cardShape = RoundedCornerShape(previewExtras.cardCornerRadius.coerceIn(4.dp, 20.dp))
+
+    Surface(
+        shape = cardShape,
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        border = BorderStroke(
+            width = if (selected) 2.dp else 1.dp,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+        ),
+        modifier = Modifier
+            .width(136.dp)
+            .clip(cardShape)
+            .clickable(onClick = onClick)
+            .testTag("theme_option_${theme.name.lowercase()}"),
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            // Mini Swatch Preview Box
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(RoundedCornerShape((previewExtras.pillCornerRadius / 1.5f).coerceIn(2.dp, 14.dp)))
+                    .background(palette.background)
+                    .border(
+                        width = 1.dp,
+                        color = palette.accent.copy(alpha = 0.45f),
+                        shape = RoundedCornerShape((previewExtras.pillCornerRadius / 1.5f).coerceIn(2.dp, 14.dp)),
+                    )
+                    .padding(7.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .size(14.dp)
+                                .clip(if (theme == BrowserTheme.RETRO) RoundedCornerShape(2.dp) else CircleShape)
+                                .background(palette.accent),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(14.dp)
+                                .clip(if (theme == BrowserTheme.RETRO) RoundedCornerShape(2.dp) else CircleShape)
+                                .background(palette.secondary),
+                        )
+                    }
+                    if (selected) {
+                        Box(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clip(CircleShape)
+                                .background(palette.accent),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = "Selected theme",
+                                tint = palette.background,
+                                modifier = Modifier.size(12.dp),
+                            )
+                        }
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth(0.75f)
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(palette.surface),
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = theme.displayName,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = theme.subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

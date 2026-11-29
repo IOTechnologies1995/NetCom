@@ -39,11 +39,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.model.BrowserTab
 import com.example.model.NETCOM_HOME_URL
+import com.example.ui.theme.LocalNetComThemeExtras
 
 @Composable
 fun NetComBottomBar(
     activeTab: BrowserTab,
     tabCount: Int,
+    hasCustomHomePage: Boolean,
     onBack: () -> Unit,
     onForward: () -> Unit,
     onHomeOrSearch: () -> Unit,
@@ -54,6 +56,9 @@ fun NetComBottomBar(
     val isHome = activeTab.url == NETCOM_HOME_URL
     val canBack = !isHome
     val canForward = !isHome && activeTab.canGoForward
+    val showSearchIcon = isHome && !hasCustomHomePage
+    val extras = LocalNetComThemeExtras.current
+    val badgeCorner = (extras.pillCornerRadius / 2).coerceIn(2.dp, 8.dp)
 
     Surface(
         color = MaterialTheme.colorScheme.surface,
@@ -108,8 +113,8 @@ fun NetComBottomBar(
                     modifier = Modifier.testTag("nav_home_button"),
                 ) {
                     Icon(
-                        imageVector = if (isHome) Icons.Filled.Search else Icons.Filled.Home,
-                        contentDescription = if (isHome) "Quick search" else "Start page",
+                        imageVector = if (showSearchIcon) Icons.Filled.Search else Icons.Filled.Home,
+                        contentDescription = if (showSearchIcon) "Quick search" else "Home page",
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -134,7 +139,7 @@ fun NetComBottomBar(
                                 } else {
                                     MaterialTheme.colorScheme.onSurface
                                 },
-                                shape = RoundedCornerShape(7.dp),
+                                shape = RoundedCornerShape(badgeCorner),
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -170,6 +175,7 @@ fun NetComBottomBar(
 fun NetComSideRail(
     activeTab: BrowserTab,
     tabCount: Int,
+    hasCustomHomePage: Boolean,
     onBack: () -> Unit,
     onForward: () -> Unit,
     onHomeOrSearch: () -> Unit,
@@ -180,6 +186,9 @@ fun NetComSideRail(
     val isHome = activeTab.url == NETCOM_HOME_URL
     val canBack = !isHome
     val canForward = !isHome && activeTab.canGoForward
+    val showSearchIcon = isHome && !hasCustomHomePage
+    val extras = LocalNetComThemeExtras.current
+    val badgeCorner = (extras.pillCornerRadius / 2).coerceIn(2.dp, 8.dp)
 
     Row(modifier = modifier.fillMaxHeight()) {
         Surface(
@@ -232,8 +241,8 @@ fun NetComSideRail(
                     modifier = Modifier.testTag("rail_home_button"),
                 ) {
                     Icon(
-                        imageVector = if (isHome) Icons.Filled.Search else Icons.Filled.Home,
-                        contentDescription = if (isHome) "Quick search" else "Start page",
+                        imageVector = if (showSearchIcon) Icons.Filled.Search else Icons.Filled.Home,
+                        contentDescription = if (showSearchIcon) "Quick search" else "Home page",
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -247,7 +256,7 @@ fun NetComSideRail(
                     contentAlignment = Alignment.Center,
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(7.dp),
+                        shape = RoundedCornerShape(badgeCorner),
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         border = BorderStroke(1.8.dp, MaterialTheme.colorScheme.primary),
                         modifier = Modifier.size(26.dp),

@@ -6,6 +6,7 @@ import com.example.data.local.CustomFilterEntity
 import com.example.data.local.HistoryEntity
 import com.example.data.preferences.BrowserSettings
 import com.example.data.preferences.SettingsRepository
+import com.example.model.BrowserTheme
 import com.example.model.SearchEngine
 import kotlinx.coroutines.flow.Flow
 
@@ -67,5 +68,7 @@ class BrowserRepository(
     suspend fun setBlockThirdPartyCookies(enabled: Boolean) = settingsRepo.setBlockThirdPartyCookies(enabled)
     suspend fun setHttpsUpgradeEnabled(enabled: Boolean) = settingsRepo.setHttpsUpgradeEnabled(enabled)
     suspend fun setDarkModeEnabled(enabled: Boolean) = settingsRepo.setDarkModeEnabled(enabled)
+    suspend fun setTheme(theme: BrowserTheme) = settingsRepo.setTheme(theme)
+    suspend fun setHomePageUrl(url: String) = settingsRepo.setHomePageUrl(url)
     suspend fun incrementBlockedCounter(delta: Long = 1L) = settingsRepo.incrementBlockedCounter(delta)
 }

@@ -96,4 +96,48 @@ class NetComCoreTest {
         )
         assertEquals(NETCOM_HOME_URL, home)
     }
+
+    @Test
+    fun `browser theme parses all five themes and defaults to cyber`() {
+        assertEquals(
+            listOf("Cyber", "Frutiger Aero", "Retro", "Minimalism", "Elegance"),
+            com.example.model.BrowserTheme.entries.map { it.displayName },
+        )
+        assertEquals(
+            com.example.model.BrowserTheme.FRUTIGER_AERO,
+            com.example.model.BrowserTheme.fromName("FRUTIGER_AERO"),
+        )
+        assertEquals(
+            com.example.model.BrowserTheme.ELEGANCE,
+            com.example.model.BrowserTheme.fromName("ELEGANCE"),
+        )
+        assertEquals(
+            com.example.model.BrowserTheme.CYBER,
+            com.example.model.BrowserTheme.fromName("UNKNOWN_VALUE"),
+        )
+    }
+
+    @Test
+    fun `normalizeHomePageUrl handles default, valid domains, and rejects plain search text`() {
+        assertEquals(
+            NETCOM_HOME_URL,
+            UrlUtils.normalizeHomePageUrl("", upgradeHttps = true),
+        )
+        assertEquals(
+            NETCOM_HOME_URL,
+            UrlUtils.normalizeHomePageUrl(NETCOM_HOME_URL, upgradeHttps = true),
+        )
+        assertEquals(
+            "https://en.wikipedia.org",
+            UrlUtils.normalizeHomePageUrl("en.wikipedia.org", upgradeHttps = true),
+        )
+        assertEquals(
+            "https://example.com/start",
+            UrlUtils.normalizeHomePageUrl("http://example.com/start", upgradeHttps = true),
+        )
+        assertEquals(
+            null,
+            UrlUtils.normalizeHomePageUrl("not a valid url", upgradeHttps = true),
+        )
+    }
 }

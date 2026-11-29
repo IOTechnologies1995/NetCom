@@ -126,7 +126,10 @@ fun NetComBrowserScreen(
         }
     }
 
+    val hasCustomHomePage = state.settings.homePageUrl != NETCOM_HOME_URL
+
     NetComTheme(
+        browserTheme = state.settings.theme,
         darkTheme = state.settings.darkModeEnabled,
         isIncognito = activeTab.isIncognito,
     ) {
@@ -143,10 +146,15 @@ fun NetComBrowserScreen(
                     NetComSideRail(
                         activeTab = activeTab,
                         tabCount = state.tabs.size,
+                        hasCustomHomePage = hasCustomHomePage,
                         onBack = { viewModel.goBack() },
                         onForward = { viewModel.goForward() },
                         onHomeOrSearch = {
-                            if (isHome) viewModel.setOmniboxFocus(true) else viewModel.goHome()
+                            if (isHome && !hasCustomHomePage) {
+                                viewModel.setOmniboxFocus(true)
+                            } else {
+                                viewModel.goHome()
+                            }
                         },
                         onOpenTabs = { viewModel.setActiveSheet(ActiveSheet.TABS) },
                         onOpenMenu = { viewModel.setActiveSheet(ActiveSheet.MENU) },
@@ -246,10 +254,15 @@ fun NetComBrowserScreen(
                         NetComBottomBar(
                             activeTab = activeTab,
                             tabCount = state.tabs.size,
+                            hasCustomHomePage = hasCustomHomePage,
                             onBack = { viewModel.goBack() },
                             onForward = { viewModel.goForward() },
                             onHomeOrSearch = {
-                                if (isHome) viewModel.setOmniboxFocus(true) else viewModel.goHome()
+                                if (isHome && !hasCustomHomePage) {
+                                    viewModel.setOmniboxFocus(true)
+                                } else {
+                                    viewModel.goHome()
+                                }
                             },
                             onOpenTabs = { viewModel.setActiveSheet(ActiveSheet.TABS) },
                             onOpenMenu = { viewModel.setActiveSheet(ActiveSheet.MENU) },
@@ -331,7 +344,12 @@ fun NetComBrowserScreen(
                                 context.startActivity(Intent.createChooser(shareIntent, "Share via"))
                             }
                         },
+                        onOpenStartPage = { viewModel.goToStartPage() },
                         onSelectSearchEngine = { viewModel.setSearchEngine(it) },
+                        onSelectTheme = { viewModel.setTheme(it) },
+                        onSaveHomePage = { viewModel.setHomePageUrl(it) },
+                        onUseCurrentPageAsHome = { viewModel.setCurrentPageAsHomePage() },
+                        onResetHomePage = { viewModel.resetHomePageToDefault() },
                         onToggleDarkMode = { viewModel.setDarkModeEnabled(it) },
                         onClearAllData = { viewModel.clearAllBrowsingData() },
                         onDismiss = { viewModel.setActiveSheet(ActiveSheet.NONE) },

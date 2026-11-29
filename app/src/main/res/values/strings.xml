@@ -17,4 +17,10 @@
     <string name="find_in_page">Find in Page</string>
     <string name="share_page">Share</string>
     <string name="clear_browsing_data">Clear Browsing Data</string>
+    <string name="theme_section_title">Visual Theme</string>
+    <string name="home_page_section_title">Home Page</string>
+    <string name="home_page_default_label">NetCom Start Page</string>
+    <string name="home_page_use_current">Use Current</string>
+    <string name="home_page_reset_default">Start Page</string>
+    <string name="home_page_save">Save</string>
 </resources>

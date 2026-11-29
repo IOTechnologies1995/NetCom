@@ -14,6 +14,7 @@ import com.example.data.repository.BrowserRepository
 import com.example.model.BlockCategory
 import com.example.model.BlockedEntry
 import com.example.model.BrowserTab
+import com.example.model.BrowserTheme
 import com.example.model.NETCOM_HOME_URL
 import com.example.model.SearchEngine
 import com.example.model.UrlUtils
@@ -172,6 +173,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         ),
     )
 
+    private var appliedInitialHomePage = false
+
     init {
         viewModelScope.launch {
             repository.settings.collect { s ->
@@ -179,6 +182,16 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                 currentStrictTrackers = s.strictTrackerBlock
                 currentHttpsUpgrade = s.httpsUpgradeEnabled
                 currentBlockThirdPartyCookies = s.blockThirdPartyCookies
+                if (!appliedInitialHomePage) {
+                    appliedInitialHomePage = true
+                    if (s.homePageUrl != NETCOM_HOME_URL &&
+                        _tabs.value.size == 1 &&
+                        _tabs.value.first().id == initialTab.id &&
+                        _tabs.value.first().url == NETCOM_HOME_URL
+                    ) {
+                        navigateInTab(initialTab.id, s.homePageUrl)
+                    }
+                }
             }
         }
         viewModelScope.launch {
@@ -250,21 +263,26 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun openNewTab(incognito: Boolean, initialUrl: String = NETCOM_HOME_URL) {
+    fun openNewTab(incognito: Boolean, initialUrl: String? = null) {
+        val targetUrl = initialUrl ?: if (incognito) {
+            NETCOM_HOME_URL
+        } else {
+            uiState.value.settings.homePageUrl
+        }
         val newTab = BrowserTab(
-            url = initialUrl,
+            url = targetUrl,
             title = if (incognito) "Incognito Tab" else "New Tab",
             isIncognito = incognito,
-            securityState = UrlUtils.securityStateFor(initialUrl),
+            securityState = UrlUtils.securityStateFor(targetUrl),
         )
         _tabs.update { it + newTab }
         _activeTabId.value = newTab.id
         _activeSheet.value = ActiveSheet.NONE
         _isFindInPageVisible.value = false
-        _omniboxQuery.value = if (initialUrl == NETCOM_HOME_URL) "" else initialUrl
-        _isOmniboxFocused.value = initialUrl == NETCOM_HOME_URL
-        if (initialUrl != NETCOM_HOME_URL) {
-            navigateInTab(newTab.id, initialUrl)
+        _omniboxQuery.value = if (targetUrl == NETCOM_HOME_URL) "" else targetUrl
+        _isOmniboxFocused.value = targetUrl == NETCOM_HOME_URL
+        if (targetUrl != NETCOM_HOME_URL) {
+            navigateInTab(newTab.id, targetUrl)
         }
     }
 
@@ -341,7 +359,20 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     fun goHome() {
         val active = uiState.value.activeTab
+        val configuredHome = uiState.value.settings.homePageUrl
         _isOmniboxFocused.value = false
+        _activeSheet.value = ActiveSheet.NONE
+        if (configuredHome == NETCOM_HOME_URL || active.isIncognito) {
+            goToStartPage()
+        } else {
+            navigateInTab(active.id, configuredHome)
+        }
+    }
+
+    fun goToStartPage() {
+        val active = uiState.value.activeTab
+        _isOmniboxFocused.value = false
+        _activeSheet.value = ActiveSheet.NONE
         _omniboxQuery.value = ""
         _tabs.update { list ->
             list.map {
@@ -368,7 +399,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         if (active.canGoBack) {
             _webCommands.tryEmit(WebCommand.GoBack(active.id))
         } else {
-            goHome()
+            goToStartPage()
         }
     }
 
@@ -664,6 +695,47 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     fun setDarkModeEnabled(enabled: Boolean) {
         viewModelScope.launch { repository.setDarkModeEnabled(enabled) }
+    }
+
+    fun setTheme(theme: BrowserTheme) {
+        viewModelScope.launch {
+            repository.setTheme(theme)
+            showStatus("Theme set to ${theme.displayName}")
+        }
+    }
+
+    fun setHomePageUrl(rawInput: String): Boolean {
+        val normalized = UrlUtils.normalizeHomePageUrl(
+            rawInput = rawInput,
+            upgradeHttps = uiState.value.settings.httpsUpgradeEnabled,
+        )
+        if (normalized == null) {
+            showStatus("Enter a valid URL (e.g. wikipedia.org)")
+            return false
+        }
+        viewModelScope.launch {
+            repository.setHomePageUrl(normalized)
+            val label = if (normalized == NETCOM_HOME_URL) {
+                "NetCom Start Page"
+            } else {
+                UrlUtils.formatDisplayHost(normalized)
+            }
+            showStatus("Home page set to $label")
+        }
+        return true
+    }
+
+    fun setCurrentPageAsHomePage() {
+        val active = uiState.value.activeTab
+        if (active.url == NETCOM_HOME_URL) {
+            setHomePageUrl(NETCOM_HOME_URL)
+        } else {
+            setHomePageUrl(active.url)
+        }
+    }
+
+    fun resetHomePageToDefault() {
+        setHomePageUrl(NETCOM_HOME_URL)
     }
 
     fun showStatus(message: String) {

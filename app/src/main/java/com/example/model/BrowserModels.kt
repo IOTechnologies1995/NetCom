@@ -5,6 +5,43 @@ import java.util.UUID
 
 const val NETCOM_HOME_URL = "netcom://home"
 
+enum class BrowserTheme(
+    val displayName: String,
+    val subtitle: String,
+    val tagline: String,
+) {
+    CYBER(
+        displayName = "Cyber",
+        subtitle = "Cyan & obsidian HUD",
+        tagline = "CHROMIUM SHIELD ENGINE",
+    ),
+    FRUTIGER_AERO(
+        displayName = "Frutiger Aero",
+        subtitle = "Glossy glass & sky aura",
+        tagline = "AERO GLASS ENGINE",
+    ),
+    RETRO(
+        displayName = "Retro",
+        subtitle = "CRT phosphor & grid",
+        tagline = "NETCOM // CRT-OS 98",
+    ),
+    MINIMALISM(
+        displayName = "Minimalism",
+        subtitle = "Monochrome clarity",
+        tagline = "ESSENTIAL BROWSER",
+    ),
+    ELEGANCE(
+        displayName = "Elegance",
+        subtitle = "Champagne gold & velvet",
+        tagline = "ATELIER EDITION",
+    );
+
+    companion object {
+        fun fromName(name: String?): BrowserTheme =
+            entries.firstOrNull { it.name == name } ?: CYBER
+    }
+}
+
 enum class SearchEngine(
     val displayName: String,
     val baseSearchUrl: String,
@@ -123,6 +160,19 @@ object UrlUtils {
         } else {
             searchEngine.buildQueryUrl(trimmed)
         }
+    }
+
+    fun normalizeHomePageUrl(rawInput: String, upgradeHttps: Boolean): String? {
+        val trimmed = rawInput.trim()
+        if (trimmed.isEmpty() || trimmed.equals(NETCOM_HOME_URL, ignoreCase = true)) {
+            return NETCOM_HOME_URL
+        }
+        if (!isLikelyUrl(trimmed)) return null
+        return normalizeToLoadUrl(
+            rawInput = trimmed,
+            searchEngine = SearchEngine.DUCKDUCKGO,
+            upgradeHttps = upgradeHttps,
+        )
     }
 
     fun extractHost(url: String): String {
